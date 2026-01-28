@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\Transaction;
 use App\Models\Category;
 use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -174,6 +175,54 @@ class TransactionController
         $this->em->flush();
 
         $response->getBody()->write(json_encode($data, JSON_PRESERVE_ZERO_FRACTION));
+        return $response->withHeader('Content-Type', 'application/json');
+    }
+
+    public function grid(Request $request, Response $response): Response
+    {
+        $params = $request->getQueryParams();
+
+        $page = max(1, (int)($params['page'] ?? 1));
+        $size = max(1, min(100, (int)($params['size'] ?? 10)));
+        $offset = ($page - 1) * $size;
+
+        $sortBy = $params['sort_by'] ?? 'date';
+        $sortOrder = strtoupper($params['sort_order'] ?? 'DESC');
+
+        $allowedSortColumns = ['date', 'description', 'amount', 'type'];
+        if (!in_array($sortBy, $allowedSortColumns)) {
+            $sortBy = 'date';
+        }
+        if (!in_array($sortOrder, ['ASC', 'DESC'])) {
+            $sortOrder = 'DESC';
+        }
+
+        $qb = $this->em->getRepository(Transaction::class)->createQueryBuilder('t');
+        $qb->leftJoin('t.category', 'c')
+           ->addSelect('c')
+           ->leftJoin('t.tags', 'tg')
+           ->addSelect('tg')
+           ->orderBy('t.' . $sortBy, $sortOrder)
+           ->setFirstResult($offset)
+           ->setMaxResults($size);
+
+        $paginator = new Paginator($qb, true);
+        $total = count($paginator);
+
+        $items = [];
+        foreach ($paginator as $transaction) {
+            $items[] = $transaction->toArray();
+        }
+
+        $result = [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'size' => $size,
+            'total_pages' => (int)ceil($total / $size)
+        ];
+
+        $response->getBody()->write(json_encode($result, JSON_PRESERVE_ZERO_FRACTION));
         return $response->withHeader('Content-Type', 'application/json');
     }
 }
