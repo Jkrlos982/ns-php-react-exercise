@@ -7,6 +7,7 @@ require __DIR__ . '/config/doctrine.php';
 
 use App\Models\Transaction;
 use App\Models\Category;
+use App\Models\Tag;
 
 echo "Clearing existing data..." . PHP_EOL;
 
@@ -34,6 +35,18 @@ foreach ($categoriesData as $catName) {
 
 $em->flush();
 
+$tagNames = ['work', 'personal', 'travel', 'reimbursable', 'recurring', 'urgent'];
+$tags = [];
+
+foreach ($tagNames as $tagName) {
+    $tag = new Tag();
+    $tag->setName($tagName);
+    $em->persist($tag);
+    $tags[$tagName] = $tag;
+}
+
+$em->flush();
+
 foreach ($transactionsData as $data) {
     $transaction = new Transaction();
     $transaction->setDescription($data['description']);
@@ -42,6 +55,13 @@ foreach ($transactionsData as $data) {
     $transaction->setCategory($categories[$data['category']]);
     $transaction->setUserId($data['user_id']);
     $transaction->setDate(new DateTime($data['date']));
+    $randomTags = array_rand($tags, rand(1, 3));
+    if (!is_array($randomTags)) {
+        $randomTags = [$randomTags];
+    }
+    foreach ($randomTags as $tagName) {
+        $transaction->addTag($tags[$tagName]);
+    }
     $em->persist($transaction);
 }
 
