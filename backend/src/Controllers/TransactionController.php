@@ -189,7 +189,7 @@ class TransactionController
         $sortBy = $params['sort_by'] ?? 'date';
         $sortOrder = strtoupper($params['sort_order'] ?? 'DESC');
 
-        $allowedSortColumns = ['date', 'description', 'amount', 'type'];
+        $allowedSortColumns = ['date', 'description', 'amount', 'type', 'category'];
         if (!in_array($sortBy, $allowedSortColumns)) {
             $sortBy = 'date';
         }
@@ -201,8 +201,10 @@ class TransactionController
         $qb->leftJoin('t.category', 'c')
            ->addSelect('c')
            ->leftJoin('t.tags', 'tg')
-           ->addSelect('tg')
-           ->orderBy('t.' . $sortBy, $sortOrder)
+           ->addSelect('tg');
+
+        $orderByColumn = $sortBy === 'category' ? 'c.name' : 't.' . $sortBy;
+        $qb->orderBy($orderByColumn, $sortOrder)
            ->setFirstResult($offset)
            ->setMaxResults($size);
 
