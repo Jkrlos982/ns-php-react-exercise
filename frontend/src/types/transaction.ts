@@ -28,4 +28,4 @@ export interface GridResponse {
 
 export type SortOrder = 'asc' | 'desc';
 
-export type SortableColumn = 'date' | 'description' | 'amount' | 'type';
+export type SortableColumn = 'date' | 'description' | 'amount' | 'type' | 'category';
